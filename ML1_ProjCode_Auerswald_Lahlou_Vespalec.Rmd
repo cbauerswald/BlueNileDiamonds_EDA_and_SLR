@@ -1,0 +1,213 @@
+---
+title: "ML1 Project Code"
+author: "Cecelia Auerswald, Yasmina Lahlou, Hannah Vespalec"
+date: "`r Sys.Date()`"
+output:
+  pdf_document: default
+  html_document: default
+---
+
+```{r setup, include=FALSE}
+#knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+```
+
+# Setup
+
+```{r datapull}
+diamond <- read.csv(file = 'diamonds4.csv', header = TRUE)
+diamond$color = factor(diamond$color, 
+              levels=c('K', 'J', 'I', 'H', 'G', 'F', 'E', 'D'))
+diamond$cut = factor(diamond$cut, 
+              levels = c('Good', 'Very Good', 'Ideal', 'Astor Ideal'))
+diamond$clarity = factor(diamond$clarity, 
+              levels=c("I1", "I2", "I3", "SI1", "SI2", "VS1", "VS2", "VVS1", "VVS2", "IF", "FL"))
+```
+
+# Supplement to Section #2: Exploratory Data Analysis
+
+## Min and max of carat and price, number rows in dataset
+
+```{r eda1}
+nrow(diamond)
+
+min(diamond$carat)
+max(diamond$carat)
+
+min(diamond$price)
+max(diamond$price)
+```
+
+## Price density plot
+
+
+```{r eda2}
+ggplot2::ggplot(diamond, aes(x=log(price))) +
+  geom_density()+
+  labs(x = 'Log Transformed Price of Diamond', 
+       y = 'Density', 
+       title = 'Density Plot of Log Transformed Price of Diamond') +
+  theme(plot.title = element_text(hjust=0.5))
+```
+
+
+## Density plot and linear regression of Carat 
+
+
+```{r eda3}
+ggplot2::ggplot(diamond, aes(x=carat)) +
+  geom_density()+
+  labs(x = 'Carat Weight', y = 'Density', title = 'Density Plot of Carat Weight') +
+  theme(plot.title = element_text(hjust=0.5))
+
+ggplot2::ggplot(diamond, aes(x=log(carat),y=log(price)))+
+  geom_point()+
+  geom_smooth(method = "lm", se=FALSE)+
+  labs(x="Log Transformed Carat Wight", 
+       y="Log Transformed Price of Diamond", 
+       title="Scatterplot of Log Transformed Carat vs. Log Transformed Price of Diamond")
+```
+
+## Clarity scatterplot
+
+```{r eda4}
+ggplot2::ggplot(diamond, aes(x=log(carat),y=log(price), color = clarity))+
+  geom_point()+
+  geom_smooth(method = "lm", se=FALSE)+
+  labs(x="Log Transformed Carat Weight", 
+       y="Log Transformed Price of Diamond", 
+       title="Scatterplot of Log-Transformed Carat vs. Log-Transformed Price of Diamond")
+```
+
+
+## Color bar and boxplot
+
+```{r eda5}
+ggplot2::ggplot(diamonds, aes(x = color)) +
+  geom_bar() +
+  labs(x="Color", y="Count", title="Distribution of Color") +
+  theme(plot.title = element_text(hjust=0.5))
+
+
+ggplot2::ggplot(diamonds, aes(color, price)) +
+  geom_boxplot() +
+  labs(x="Color", y="Price", title="Boxplot of Color and Price of Diamond") +
+  theme(plot.title = element_text(hjust=0.5))
+```
+
+## Cut boxplot
+
+```{r}
+ggplot2::ggplot(diamonds, aes(cut, price)) +
+  geom_boxplot() + 
+  labs(x="Cut", 
+       y="Price", 
+       title="Boxplot of Cut and Price of Diamond") +
+  theme(plot.title = element_text(hjust=0.5))
+```
+
+# Supplement to Section #3:Linear Regression of Price vs. Carat
+
+## Scatterplot of Price vs. Carat
+
+```{r sp1}
+ggplot2::ggplot(diamond, aes(x=carat, y=price)) +
+  geom_point()+
+  geom_smooth(method="lm", se=FALSE)+
+  labs(x="Carat", y="Price",title ="Price vs. Carat for Blue Nile Diamonds")
+```
+
+## Plot for non-transformed SLR of Price vs Carat
+
+```{r reg1}
+par(mfrow=c(2,2))
+result = lm(price~carat, data=diamond)
+plot(result)
+```
+
+## Box Cox Plot to determine $\lambda$
+
+```{r bc1}
+MASS::boxcox(result, lambda=seq(0, 0.5, 0.001), )
+```
+
+## First Vertical Transformation: price$^*$ = price$^{0.3}$
+
+### Scatter plot of transformation ($price^* = price^{0.3}$) of Price vs Carat
+
+```{r sp2}
+lambda <- 0.3 
+diamond$price.star <- diamond$price^lambda
+result.ytrans <- lm(price.star~carat, data=diamond)
+
+ggplot2::ggplot(data=diamond, aes(y=price.star, x=carat))+
+  geom_point()+
+  geom_smooth(method="lm", se=FALSE)+
+  labs(x="Carat", 
+       y="Price* (transformed)",
+       title ="Price* (transformed) vs. Carat for Blue Nile Diamonds")
+```
+
+### Plot for transformed ($price^* = price^{0.3}$) SLR of Price vs Carat
+
+```{r reg2}
+par(mfrow=c(2,2))
+plot(result.ytrans)
+```
+
+## Second Vertical Transformation: $price^* = \log(price)$
+
+### Scatter plot of log-transformation of Price vs Carat
+
+
+```{r sp3}
+lambda <- 0.3
+diamond$price.star <- log(diamond$price)
+result.ytrans <- lm(price.star~carat, data=diamond)
+
+ggplot2::ggplot(data=diamond, aes(y=price.star, x=carat))+
+  geom_point()+
+  geom_smooth(method="lm", se=FALSE)+
+  labs(x="Carat", 
+       y="Price* (transformed)",
+       title ="Price* (log-transformed) vs. Carat for Blue Nile Diamonds")
+```
+
+### Plot for log-transformed SLR of Price vs Carat
+
+```{r reg3}
+par(mfrow=c(2,2))
+plot(result.ytrans)
+```
+
+## First Horizontal Transformation: $carat = \log(carat)$
+
+### Scatter plot of vertical and horizontal log-transformations of Price vs. Carat.
+
+```{r sp4}
+lambda <- 0.3 
+diamond$price.star <- log(diamond$price)
+diamond$carat.star <- log(diamond$carat)
+result.final <- lm(price.star~carat.star, data=diamond)
+
+ggplot2::ggplot(data=diamond, aes(y=price.star, x=carat.star))+
+  geom_point()+
+  geom_smooth(method="lm", se=FALSE)+
+  labs(x="Carat* (log-transformed)", 
+       y="Price* (log-transformed)",
+       title ="Price* (log-transformed) vs. Carat* (log-transformed) for Blue Nile Diamonds")
+```
+
+### Plot for SLR of Price vs Carat with vertical and horizontal transformations applied
+
+```{r reg4}
+par(mfrow=c(2,2))
+plot(result.final)
+```
+
+## Final Linear Regression Summary
+
+```{r regfinal}
+summary(result.final)
+```
+
